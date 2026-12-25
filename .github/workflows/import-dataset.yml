@@ -1,0 +1,36 @@
+name: Import Dataset 30.000 Kata
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Unduh sumber kata
+        run: |
+          curl -fsSL -o kata-dasar.txt https://raw.githubusercontent.com/sastrawi/sastrawi/master/data/kata-dasar.txt
+          curl -fsSL -o all_entries_v6.1.0.txt https://raw.githubusercontent.com/aryakdaniswara/kbbi-v6-wordlist/main/all_entries_v6.1.0.txt
+
+      - name: Bangun dataset 30.000 kata + verifikasi sha256
+        run: python3 scripts/generate_dataset.py
+
+      - name: Commit dan push dataset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add KBBI.luau KBBI.json KBBI.txt README.md
+          git commit -m "Tambah 20.000 kata baru tanpa spasi (total 30.000 kata)" || echo "Tidak ada perubahan untuk di-commit"
+          git push
