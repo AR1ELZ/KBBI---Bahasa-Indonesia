@@ -1,18 +1,18 @@
 # KBBI - Kumpulan Kata Bahasa Indonesia
 
-![Jumlah Kata](https://img.shields.io/badge/Jumlah%20Kata-10.000-blue)
+![Jumlah Kata](https://img.shields.io/badge/Jumlah%20Kata-30.000-blue)
 ![Format](https://img.shields.io/badge/Format-Luau%20%7C%20JSON%20%7C%20TXT-orange)
 ![Lisensi](https://img.shields.io/badge/Lisensi-MIT-green)
 
-Dataset **10.000 kata bahasa Indonesia** yang tersedia dalam 3 format (**Luau**, **JSON**, **TXT**) siap pakai untuk game **Roblox** — cocok untuk game tebak kata (seperti Wordle Indonesia), generator kata, filter kata, crossword, dan lain-lain.
+Dataset **30.000 kata bahasa Indonesia** yang tersedia dalam 3 format (**Luau**, **JSON**, **TXT**) siap pakai untuk game **Roblox** — cocok untuk game tebak kata (seperti Wordle Indonesia), generator kata, filter kata, crossword, dan lain-lain. Setiap entri berupa satu kata utuh (**tanpa spasi**).
 
 ## Isi Repository
 
 | File | Keterangan |
 | --- | --- |
-| `KBBI.luau` | ModuleScript berisi 10.000 kata + fungsi pembantu (ambil kata acak, cek kata, dll.) |
-| `KBBI.json` | Versi JSON: metadata + array `"kata"` berisi 10.000 kata yang sama |
-| `KBBI.txt` | Versi TXT: satu kata per baris (10.000 baris), mudah dibaca bahasa apa pun |
+| `KBBI.luau` | ModuleScript berisi 30.000 kata + fungsi pembantu (ambil kata acak, cek kata, dll.) |
+| `KBBI.json` | Versi JSON: metadata + array `"kata"` berisi 30.000 kata yang sama |
+| `KBBI.txt` | Versi TXT: satu kata per baris (30.000 baris), mudah dibaca bahasa apa pun |
 | `README.md` | Dokumentasi repository ini |
 
 ## Cara Pakai di Roblox Studio
@@ -24,7 +24,7 @@ Dataset **10.000 kata bahasa Indonesia** yang tersedia dalam 3 format (**Luau**,
 ```lua
 local KBBI = require(game.ReplicatedStorage.KBBI)
 
-print(KBBI.JumlahKata)              --> 10000
+print(KBBI.JumlahKata)              --> 30000
 print(KBBI.Acak())                  --> contoh: "abang"
 print(KBBI.AcakBanyak(5))           --> 5 kata acak tanpa duplikat
 print(KBBI.Ada("kucing"))           --> true
@@ -37,8 +37,8 @@ print(KBBI.Ambil(1))                --> kata pada indeks pertama
 
 | Anggota | Keterangan |
 | --- | --- |
-| `KBBI.Kata` | Tabel berisi seluruh 10.000 kata |
-| `KBBI.JumlahKata` | Jumlah total kata (10000) |
+| `KBBI.Kata` | Tabel berisi seluruh 30.000 kata |
+| `KBBI.JumlahKata` | Jumlah total kata (30000) |
 | `KBBI.Ambil(indeks)` | Ambil kata pada indeks tertentu |
 | `KBBI.Acak()` | Ambil satu kata acak |
 | `KBBI.AcakBanyak(n)` | Ambil n kata acak tanpa duplikat |
@@ -46,7 +46,7 @@ print(KBBI.Ambil(1))                --> kata pada indeks pertama
 
 ## Format JSON & TXT
 
-Ketiga file berisi **kumpulan kata yang identik** (10.000 kata dasar, tanpa duplikat, terurut alfabetis) — pilih format yang paling pas untuk kebutuhanmu.
+Ketiga file berisi **kumpulan kata yang identik** (30.000 kata, tanpa duplikat, tanpa spasi, terurut alfabetis) — pilih format yang paling pas untuk kebutuhanmu.
 
 ### KBBI.json
 
@@ -55,10 +55,11 @@ Objek JSON berisi metadata + array `"kata"`:
 ```json
 {
   "nama": "KBBI - Dataset Kata Bahasa Indonesia",
-  "jumlah_kata": 10000,
+  "jumlah_kata": 30000,
   "seed": 2026,
   "urutan": "alfabetis",
-  "kata": ["abadiah", "abaimana", "..."]
+  "tanpa_spasi": true,
+  "kata": ["aba", "abad", "..."]
 }
 ```
 
@@ -69,8 +70,8 @@ local HttpService = game:GetService("HttpService")
 local jsonString = HttpService:GetAsync("https://raw.githubusercontent.com/AR1ELZ/KBBI---Bahasa-Indonesia/main/KBBI.json")
 local data = HttpService:JSONDecode(jsonString)
 
-print(data.jumlah_kata)   --> 10000
-print(data.kata[1])       --> "abadiah"
+print(data.jumlah_kata)   --> 30000
+print(data.kata[1])       --> "aba"
 print(table.find(data.kata, "kucing") ~= nil)  --> true
 ```
 
@@ -78,12 +79,12 @@ print(table.find(data.kata, "kucing") ~= nil)  --> true
 
 ### KBBI.txt
 
-Satu kata per baris (10.000 baris, terurut alfabetis) — format paling universal:
+Satu kata per baris (30.000 baris, terurut alfabetis) — format paling universal:
 
 ```
-abadiah
-abaimana
-abaka
+aba
+abad
+abadi
 ...
 ```
 
@@ -94,22 +95,34 @@ local HttpService = game:GetService("HttpService")
 local isi = HttpService:GetAsync("https://raw.githubusercontent.com/AR1ELZ/KBBI---Bahasa-Indonesia/main/KBBI.txt")
 local daftar = string.split(isi, "\n")
 
-print(#daftar)      --> 10000
-print(daftar[1])    --> "abadiah"
+print(#daftar)      --> 30000
+print(daftar[1])    --> "aba"
 ```
 
 ## Spesifikasi Data
 
-- Jumlah kata: **10.000**
-- Bentuk: **kata dasar**, huruf kecil, hanya huruf `a-z` (tanpa angka/simbol)
+- Jumlah kata: **30.000**
+- Bentuk: kata bahasa Indonesia, huruf kecil, hanya huruf `a-z` (tanpa angka/simbol)
+- **Tanpa spasi** — setiap entri satu kata utuh
 - Tanpa duplikat, terurut alfabetis
-- Dipilih dengan **sampel acak deterministik** (seed `2026`) dari 29.596 kata dasar, sehingga dataset dapat direproduksi ulang dengan hasil yang sama
+- Komposisi:
+  - **10.000 kata** versi awal — sampel acak deterministik (seed `2026`) dari 29.596 kata dasar Sastrawi
+  - **19.596 kata** — sisa kata dasar Sastrawi yang belum termasuk versi awal
+  - **404 kata** — pelengkap dari daftar entri KBBI v6.1.0 (dipilih deterministik, seed `2026`)
 
 ## Sumber Data
 
-Daftar kata bersumber dari file [`data/kata-dasar.txt`](https://github.com/sastrawi/sastrawi/blob/master/data/kata-dasar.txt) milik proyek **[Sastrawi](https://github.com/sastrawi/sastrawi)** — library stemming bahasa Indonesia berlisensi MIT.
+- [`data/kata-dasar.txt`](https://github.com/sastrawi/sastrawi/blob/master/data/kata-dasar.txt) milik proyek **[Sastrawi](https://github.com/sastrawi/sastrawi)** — library stemming bahasa Indonesia berlisensi MIT (29.596 kata dasar unik setelah pembersihan).
+- [**kbbi-v6-wordlist**](https://github.com/aryakdaniswara/kbbi-v6-wordlist) — daftar entri KBBI v6.1.0, dipakai sebagai sumber 404 kata pelengkap.
 
-> **Catatan:** dataset ini adalah kumpulan kata dasar bahasa Indonesia, **bukan** salinan resmi KBBI terbitan Badan Pengembangan dan Pembinaan Bahasa (Kemdikbud). Untuk arti dan definisi resmi sebuah kata, silakan cek [kbbi.kemdikbud.go.id](https://kbbi.kemdikbud.go.id).
+> **Catatan:** dataset ini adalah kumpulan kata bahasa Indonesia, **bukan** salinan resmi KBBI terbitan Badan Pengembangan dan Pembinaan Bahasa (Kemdikbud). Untuk arti dan definisi resmi sebuah kata, silakan cek [kbbi.kemdikbud.go.id](https://kbbi.kemdikbud.go.id).
+
+## Riwayat Versi
+
+| Versi | Jumlah Kata | Perubahan |
+| --- | --- | --- |
+| 1.0 | 10.000 | Sampel kata dasar Sastrawi (seed 2026) |
+| 2.0 | 30.000 | +19.596 sisa kata dasar Sastrawi, +404 pelengkap KBBI v6.1.0, semua kata tanpa spasi |
 
 ## Lisensi
 
