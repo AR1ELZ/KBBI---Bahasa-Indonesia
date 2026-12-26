@@ -1,63 +1,72 @@
 #!/usr/bin/env python3
-"""Pembangkit dataset KBBI 50.000 kata (deterministik, seed 2026).
+"""Pembangkit dataset KBBI 100.000 kata (deterministik, seed 2026).
 
 Dijalankan otomatis oleh workflow .github/workflows/import-dataset.yml.
 Prasyarat di direktori kerja repo:
-  - KBBI.luau               : versi 10.000 atau 30.000 kata (sudah ada di repo)
+  - KBBI.luau               : versi 10.000 / 30.000 / 50.000 kata (sudah ada di repo)
   - kata-dasar.txt          : sumber Sastrawi (diunduh oleh workflow)
   - all_entries_v6.1.0.txt  : sumber KBBI v6 wordlist (diunduh oleh workflow)
 
 Output (ditimpa): KBBI.luau, KBBI.json, KBBI.txt, README.md — set kata
 identik di ketiga format, terurut alfabetis, semua entri tanpa spasi.
 
-Komposisi 50.000 kata:
+Komposisi 100.000 kata:
   - 10.000 kata versi awal (sampel kata dasar Sastrawi, seed 2026)
   - 19.596 kata sisa pool Sastrawi (29.596 kata dasar unik)
   - 20.404 kata pelengkap entri KBBI v6.1.0
     (404 kata pelengkap versi 2.0 + 20.000 kata tambahan versi 3.0, seed 2026)
+  - 50.000 kata tambahan entri KBBI v6.1.0 versi 4.0 (seed 2026)
 
-Jika repo masih memuat KBBI.luau versi 10.000 kata, skrip membangun ulang
-tahap 2.0 di memori terlebih dahulu (logika & seed sama persis dengan versi
-lama) sehingga hasil akhir 50.000 kata KONVERGEN dari titik awal mana pun.
+Jika repo masih memuat KBBI.luau versi 10.000 atau 30.000 kata, skrip
+membangun ulang tahap 2.0 dan 3.0 di memori terlebih dahulu (logika & seed
+sama persis dengan versi lama) sehingga hasil akhir 100.000 kata KONVERGEN
+dari titik awal mana pun.
 
 Verifikasi: sha256 ketiga output wajib sama dengan konstanta di bawah;
 jika berbeda, skrip gagal dan tidak melakukan commit apa pun.
 
-Idempotensi: jika KBBI.luau sudah berisi 50.000 kata, skrip hanya
+Idempotensi: jika KBBI.luau sudah berisi 100.000 kata, skrip hanya
 memverifikasi sha256 (tanpa membangun ulang) sehingga aman dijalankan ulang.
+
+Commit: setelah semua verifikasi lolos, skrip melakukan commit & push
+dengan pesan yang benar (di dalam repo git, mis. GitHub Actions). Di luar
+repo git, langkah ini dilewati.
 """
 import hashlib
 import json
 import os
 import random
 import re
+import subprocess
 import sys
 
 SEED = 2026
-TOTAL = 50000       # total akhir
+TOTAL = 100000      # total akhir
 PER_LINE = 20       # kata per baris (luau & json)
 
 SHA256_EXPECTED = {
-    "KBBI.luau": "9e8d6733bbb8185a2ee9b3c0797e113ff3359d62f90978368e10a148136d5398",
-    "KBBI.json": "db76076184bf373671e0485167a69d0c295f3bda5f96c5367150d9ec0a277579",
-    "KBBI.txt": "e9492b43558947de0708ecb4ad7331f4572061c6c2ab2d92a983ecbd7f7ad049",
+    "KBBI.luau": "b8032f0f86f6c43c168b3edbe5d5897ed97ad3989bf694f0448c0a20d5907b80",
+    "KBBI.json": "7d09ba7950548ae2d0db45a669da55bb26e15193c2cde77047a3eecba876ff60",
+    "KBBI.txt": "28556db305ff0ee54cb97652586225757e45daa00ad359513853f3c99a3431b1",
 }
+
+PESAN_COMMIT = "Tambah 50.000 kata baru tanpa spasi (total 100.000 kata)"
 
 README_CONTENT = r'''# KBBI - Kumpulan Kata Bahasa Indonesia
 
-![Jumlah Kata](https://img.shields.io/badge/Jumlah%20Kata-50.000-blue)
+![Jumlah Kata](https://img.shields.io/badge/Jumlah%20Kata-100.000-blue)
 ![Format](https://img.shields.io/badge/Format-Luau%20%7C%20JSON%20%7C%20TXT-orange)
 ![Lisensi](https://img.shields.io/badge/Lisensi-MIT-green)
 
-Dataset **50.000 kata bahasa Indonesia** yang tersedia dalam 3 format (**Luau**, **JSON**, **TXT**) siap pakai untuk game **Roblox** — cocok untuk game tebak kata (seperti Wordle Indonesia), generator kata, filter kata, crossword, dan lain-lain. Setiap entri berupa satu kata utuh (**tanpa spasi**).
+Dataset **100.000 kata bahasa Indonesia** yang tersedia dalam 3 format (**Luau**, **JSON**, **TXT**) siap pakai untuk game **Roblox** — cocok untuk game tebak kata (seperti Wordle Indonesia), generator kata, filter kata, crossword, dan lain-lain. Setiap entri berupa satu kata utuh (**tanpa spasi**).
 
 ## Isi Repository
 
 | File | Keterangan |
 | --- | --- |
-| `KBBI.luau` | ModuleScript berisi 50.000 kata + fungsi pembantu (ambil kata acak, cek kata, dll.) |
-| `KBBI.json` | Versi JSON: metadata + array `"kata"` berisi 50.000 kata yang sama |
-| `KBBI.txt` | Versi TXT: satu kata per baris (50.000 baris), mudah dibaca bahasa apa pun |
+| `KBBI.luau` | ModuleScript berisi 100.000 kata + fungsi pembantu (ambil kata acak, cek kata, dll.) |
+| `KBBI.json` | Versi JSON: metadata + array `"kata"` berisi 100.000 kata yang sama |
+| `KBBI.txt` | Versi TXT: satu kata per baris (100.000 baris), mudah dibaca bahasa apa pun |
 | `README.md` | Dokumentasi repository ini |
 
 ## Cara Pakai di Roblox Studio
@@ -69,7 +78,7 @@ Dataset **50.000 kata bahasa Indonesia** yang tersedia dalam 3 format (**Luau**,
 ```lua
 local KBBI = require(game.ReplicatedStorage.KBBI)
 
-print(KBBI.JumlahKata)              --> 50000
+print(KBBI.JumlahKata)              --> 100000
 print(KBBI.Acak())                  --> contoh: "abang"
 print(KBBI.AcakBanyak(5))           --> 5 kata acak tanpa duplikat
 print(KBBI.Ada("kucing"))           --> true
@@ -82,8 +91,8 @@ print(KBBI.Ambil(1))                --> kata pada indeks pertama
 
 | Anggota | Keterangan |
 | --- | --- |
-| `KBBI.Kata` | Tabel berisi seluruh 50.000 kata |
-| `KBBI.JumlahKata` | Jumlah total kata (50000) |
+| `KBBI.Kata` | Tabel berisi seluruh 100.000 kata |
+| `KBBI.JumlahKata` | Jumlah total kata (100000) |
 | `KBBI.Ambil(indeks)` | Ambil kata pada indeks tertentu |
 | `KBBI.Acak()` | Ambil satu kata acak |
 | `KBBI.AcakBanyak(n)` | Ambil n kata acak tanpa duplikat |
@@ -91,7 +100,7 @@ print(KBBI.Ambil(1))                --> kata pada indeks pertama
 
 ## Format JSON & TXT
 
-Ketiga file berisi **kumpulan kata yang identik** (50.000 kata, tanpa duplikat, tanpa spasi, terurut alfabetis) — pilih format yang paling pas untuk kebutuhanmu.
+Ketiga file berisi **kumpulan kata yang identik** (100.000 kata, tanpa duplikat, tanpa spasi, terurut alfabetis) — pilih format yang paling pas untuk kebutuhanmu.
 
 ### KBBI.json
 
@@ -100,7 +109,7 @@ Objek JSON berisi metadata + array `"kata"`:
 ```json
 {
   "nama": "KBBI - Dataset Kata Bahasa Indonesia",
-  "jumlah_kata": 50000,
+  "jumlah_kata": 100000,
   "seed": 2026,
   "urutan": "alfabetis",
   "tanpa_spasi": true,
@@ -115,7 +124,7 @@ local HttpService = game:GetService("HttpService")
 local jsonString = HttpService:GetAsync("https://raw.githubusercontent.com/AR1ELZ/KBBI---Bahasa-Indonesia/main/KBBI.json")
 local data = HttpService:JSONDecode(jsonString)
 
-print(data.jumlah_kata)   --> 50000
+print(data.jumlah_kata)   --> 100000
 print(data.kata[1])       --> "aba"
 print(table.find(data.kata, "kucing") ~= nil)  --> true
 ```
@@ -124,7 +133,7 @@ print(table.find(data.kata, "kucing") ~= nil)  --> true
 
 ### KBBI.txt
 
-Satu kata per baris (50.000 baris, terurut alfabetis) — format paling universal:
+Satu kata per baris (100.000 baris, terurut alfabetis) — format paling universal:
 
 ```
 aba
@@ -140,25 +149,26 @@ local HttpService = game:GetService("HttpService")
 local isi = HttpService:GetAsync("https://raw.githubusercontent.com/AR1ELZ/KBBI---Bahasa-Indonesia/main/KBBI.txt")
 local daftar = string.split(isi, "\n")
 
-print(#daftar)      --> 50000
+print(#daftar)      --> 100000
 print(daftar[1])    --> "aba"
 ```
 
 ## Spesifikasi Data
 
-- Jumlah kata: **50.000**
+- Jumlah kata: **100.000**
 - Bentuk: kata bahasa Indonesia, huruf kecil, hanya huruf `a-z` (tanpa angka/simbol)
 - **Tanpa spasi** — setiap entri satu kata utuh
 - Tanpa duplikat, terurut alfabetis
 - Komposisi:
   - **10.000 kata** versi awal — sampel acak deterministik (seed `2026`) dari 29.596 kata dasar Sastrawi
   - **19.596 kata** — sisa kata dasar Sastrawi yang belum termasuk versi awal
-  - **20.404 kata** — pelengkap dari daftar entri KBBI v6.1.0 (404 kata versi 2.0 + 20.000 kata tambahan versi 3.0, dipilih deterministik, seed `2026`)
+  - **20.404 kata** — pelengkap entri KBBI v6.1.0 (404 kata versi 2.0 + 20.000 kata versi 3.0, dipilih deterministik, seed `2026`)
+  - **50.000 kata** — tambahan entri KBBI v6.1.0 versi 4.0 (dipilih deterministik, seed `2026`)
 
 ## Sumber Data
 
 - [`data/kata-dasar.txt`](https://github.com/sastrawi/sastrawi/blob/master/data/kata-dasar.txt) milik proyek **[Sastrawi](https://github.com/sastrawi/sastrawi)** — library stemming bahasa Indonesia berlisensi MIT (29.596 kata dasar unik setelah pembersihan).
-- [**kbbi-v6-wordlist**](https://github.com/aryakdaniswara/kbbi-v6-wordlist) — daftar entri KBBI v6.1.0, dipakai sebagai sumber 20.404 kata pelengkap.
+- [**kbbi-v6-wordlist**](https://github.com/aryakdaniswara/kbbi-v6-wordlist) — daftar entri KBBI v6.1.0, dipakai sebagai sumber 70.404 kata pelengkap.
 
 > **Catatan:** dataset ini adalah kumpulan kata bahasa Indonesia, **bukan** salinan resmi KBBI terbitan Badan Pengembangan dan Pembinaan Bahasa (Kemdikbud). Untuk arti dan definisi resmi sebuah kata, silakan cek [kbbi.kemdikbud.go.id](https://kbbi.kemdikbud.go.id).
 
@@ -169,6 +179,7 @@ print(daftar[1])    --> "aba"
 | 1.0 | 10.000 | Sampel kata dasar Sastrawi (seed 2026) |
 | 2.0 | 30.000 | +19.596 sisa kata dasar Sastrawi, +404 pelengkap KBBI v6.1.0, semua kata tanpa spasi |
 | 3.0 | 50.000 | +20.000 kata tambahan dari entri KBBI v6.1.0 (semua tanpa spasi) |
+| 4.0 | 100.000 | +50.000 kata tambahan dari entri KBBI v6.1.0 (semua tanpa spasi) |
 
 ## Lisensi
 
@@ -200,6 +211,29 @@ def verifikasi_dataset():
     return gagal
 
 
+def commit_dan_push():
+    """Commit & push dataset setelah semua verifikasi lolos.
+
+    Di GitHub Actions (dalam repo git): commit dengan PESAN_COMMIT lalu push.
+    Di luar repo git (mis. simulasi lokal): dilewati.
+    """
+    if not os.path.isdir(".git"):
+        print("bukan repo git — commit otomatis dilewati")
+        return
+    subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=False)
+    subprocess.run(["git", "config", "user.email",
+                    "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
+    subprocess.run(["git", "add", "KBBI.luau", "KBBI.json", "KBBI.txt", "README.md"],
+                   check=False)
+    r = subprocess.run(["git", "diff", "--cached", "--quiet"])
+    if r.returncode == 0:
+        print("tidak ada perubahan untuk di-commit")
+        return
+    subprocess.run(["git", "commit", "-m", PESAN_COMMIT], check=False)
+    p = subprocess.run(["git", "push"], check=False)
+    print("commit & push dataset:", "OK" if p.returncode == 0 else "GAGAL")
+
+
 # ---------- 1. kata lama dari KBBI.luau yang sudah ada di repo ----------
 src = open("KBBI.luau", encoding="utf-8").read()
 i = src.index("local Kata = {")
@@ -207,7 +241,7 @@ existing = re.findall(r'"([a-z]+)"', src[i:src.index("}", i)])
 print("kata dalam KBBI.luau saat ini:", len(existing))
 
 if len(existing) == TOTAL:
-    # Idempotensi: dataset 50.000 sudah ada -> hanya verifikasi, tidak membangun ulang
+    # Idempotensi: dataset 100.000 sudah ada -> hanya verifikasi, tidak membangun ulang
     gagal = verifikasi_dataset()
     if not os.path.exists("README.md"):
         with open("README.md", "w", encoding="utf-8", newline="\n") as f:
@@ -215,7 +249,7 @@ if len(existing) == TOTAL:
         print("README.md ditulis ulang")
     if gagal:
         sys.exit("ERROR: verifikasi dataset gagal")
-    print("SELESAI: dataset 50.000 sudah ada & valid — tidak ada perubahan")
+    print("SELESAI: dataset 100.000 sudah ada & valid — tidak ada perubahan")
     sys.exit(0)
 
 assert len(existing) == len(set(existing)) and existing == sorted(existing), "KBBI.luau lama tidak valid"
@@ -237,7 +271,8 @@ for l in open("all_entries_v6.1.0.txt", encoding="utf-8"):
         v6.add(w)
 print("pool Sastrawi:", len(pool), "| v6 valid lowercase:", len(v6))
 
-# ---------- 3. tahap 1 (jika masih 10.000 kata): bangun set 30.000 di memori ----------
+# ---------- 3. tahap 1 (jika masih 10.000 / 30.000 kata): bangun set 30.000 ----------
+base50 = None
 if len(existing) == 10000:
     new_sast = sorted(pool - base)  # 19.596 kata
     fresh1 = sorted(v6 - pool - base)
@@ -247,23 +282,38 @@ if len(existing) == 10000:
     print("tahap 1 (dari 10.000): baru Sastrawi =", len(new_sast), "| pelengkap =", len(supp1))
 elif len(existing) == 30000:
     base30 = sorted(base)
-    hilang = pool - base
+    hilang = pool - base30
     assert not hilang, f"kata Sastrawi hilang dari dataset: {sorted(hilang)[:10]}"
     print("tahap 1 (dari 30.000): dataset lama sudah memuat seluruh Sastrawi")
+elif len(existing) == 50000:
+    hilang = pool - base
+    assert not hilang, f"kata Sastrawi hilang dari dataset: {sorted(hilang)[:10]}"
+    base50 = base  # set
+    print("mulai dari 50.000: dataset lama sudah memuat seluruh Sastrawi")
 else:
-    sys.exit(f"ERROR: KBBI.luau berisi {len(existing)} kata — skrip menerima 10.000, 30.000, atau 50.000")
+    sys.exit(f"ERROR: KBBI.luau berisi {len(existing)} kata — skrip menerima 10.000, 30.000, 50.000, atau 100.000")
 
-# ---------- 4. tahap 2: +20.000 kata baru dari KBBI v6 (tanpa spasi) ----------
-fresh2 = sorted(set(v6) - set(pool) - set(base30))
-print("kandidat baru v6 (fresh):", len(fresh2))
-NEW_TOTAL = TOTAL - len(base30)
-assert NEW_TOTAL == 20000, f"kebutuhan kata baru {NEW_TOTAL} != 20000"
-assert len(fresh2) >= NEW_TOTAL, "kandidat fresh kurang"
-supp2 = sorted(random.Random(SEED).sample(fresh2, NEW_TOTAL))
-print("contoh 20 kata baru:", supp2[:20])
+# ---------- 4. tahap 2 (jika belum 50.000): +20.000 kata baru dari KBBI v6 ----------
+if base50 is None:
+    fresh2 = sorted(set(v6) - set(pool) - set(base30))
+    print("kandidat baru v6 (fresh, tahap 2):", len(fresh2))
+    assert len(fresh2) >= 20000, "kandidat fresh tahap 2 kurang"
+    supp2 = sorted(random.Random(SEED).sample(fresh2, 20000))
+    base50 = set(base30) | set(supp2)
+    assert len(base50) == 50000, f"tahap 2: {len(base50)} != 50000"
+    print("tahap 2: +20.000 kata -> 50.000")
 
-# ---------- 5. total 50.000 ----------
-total = sorted(set(base30) | set(supp2))
+# ---------- 5. tahap 3: +50.000 kata baru dari KBBI v6 (tanpa spasi) ----------
+fresh3 = sorted(set(v6) - set(pool) - set(base50))
+print("kandidat baru v6 (fresh, tahap 3):", len(fresh3))
+NEW_TOTAL = TOTAL - len(base50)
+assert NEW_TOTAL == 50000, f"kebutuhan kata baru {NEW_TOTAL} != 50000"
+assert len(fresh3) >= NEW_TOTAL, "kandidat fresh kurang"
+supp3 = sorted(random.Random(SEED).sample(fresh3, NEW_TOTAL))
+print("contoh 20 kata baru:", supp3[:20])
+
+# ---------- 6. total 100.000 ----------
+total = sorted(set(base50) | set(supp3))
 assert len(total) == TOTAL, f"total {len(total)} != {TOTAL}"
 assert len(set(total)) == TOTAL
 assert total == sorted(total)
@@ -271,11 +321,11 @@ for w in total:
     assert re.fullmatch(r"[a-z]{2,}", w), f"kata tidak valid: {w!r}"  # tanpa spasi & simbol
 print("TOTAL:", len(total), "| pertama:", total[0], "| terakhir:", total[-1])
 
-# ---------- 6. KBBI.luau ----------
+# ---------- 7. KBBI.luau ----------
 header = '''--[[
 \tKBBI - Kumpulan Kata Bahasa Indonesia
 \t=====================================================================
-\tJumlah kata : 50.000 kata bahasa Indonesia (semua kata tanpa spasi)
+\tJumlah kata : 100.000 kata bahasa Indonesia (semua kata tanpa spasi)
 \tFormat      : ModuleScript Luau (Roblox Studio)
 \tSumber data : data/kata-dasar.txt proyek Sastrawi (lisensi MIT)
 \t              https://github.com/sastrawi/sastrawi
@@ -291,7 +341,7 @@ header = '''--[[
 
 \t        local KBBI = require(game.ReplicatedStorage.KBBI)
 
-\t        print(KBBI.JumlahKata)              --> 50000
+\t        print(KBBI.JumlahKata)              --> 100000
 \t        print(KBBI.Acak())                  --> contoh: "abang"
 \t        print(KBBI.Ada("kucing"))           --> true
 \t        print(table.concat(KBBI.AcakBanyak(5), ", "))
@@ -352,17 +402,17 @@ return KBBI
 with open("KBBI.luau", "w", encoding="utf-8", newline="\n") as f:
     f.write(header + "\n".join(body_lines) + "\n" + footer)
 
-# ---------- 7. KBBI.txt ----------
+# ---------- 8. KBBI.txt ----------
 with open("KBBI.txt", "w", encoding="utf-8", newline="\n") as f:
     f.write("\n".join(total) + "\n")
 
-# ---------- 8. KBBI.json (metadata + array) ----------
+# ---------- 9. KBBI.json (metadata + array) ----------
 data = {
     "nama": "KBBI - Dataset Kata Bahasa Indonesia",
-    "deskripsi": "50.000 kata bahasa Indonesia (non-resmi), untuk game Roblox, edukasi, dan aplikasi kata",
+    "deskripsi": "100.000 kata bahasa Indonesia (non-resmi), untuk game Roblox, edukasi, dan aplikasi kata",
     "sumber": "data/kata-dasar.txt proyek Sastrawi (lisensi MIT) + pelengkap KBBI v6.1.0 wordlist",
     "sumber_url": "https://github.com/sastrawi/sastrawi",
-    "sumber_tambahan": "20.404 kata pelengkap dari KBBI v6.1.0 (repo kbbi-v6-wordlist)",
+    "sumber_tambahan": "70.404 kata pelengkap dari KBBI v6.1.0 (404 versi 2.0 + 20.000 versi 3.0 + 50.000 versi 4.0, repo kbbi-v6-wordlist)",
     "sumber_tambahan_url": "https://github.com/aryakdaniswara/kbbi-v6-wordlist",
     "lisensi": "MIT",
     "jumlah_kata": len(total),
@@ -385,12 +435,12 @@ lines += ["  ]", "}"]
 with open("KBBI.json", "w", encoding="utf-8", newline="\n") as f:
     f.write("\n".join(lines) + "\n")
 
-# ---------- 9. README.md ----------
+# ---------- 10. README.md ----------
 with open("README.md", "w", encoding="utf-8", newline="\n") as f:
     f.write(README_CONTENT)
 print("README.md ditulis")
 
-# ---------- 10. verifikasi sha256 terhadap konstanta ----------
+# ---------- 11. verifikasi sha256 terhadap konstanta ----------
 gagal = verifikasi_dataset()
 
 # verifikasi baca-kembali
@@ -403,7 +453,8 @@ ok = (back["kata"] == total and back["jumlah_kata"] == TOTAL
       and len(txt_lines) == TOTAL and txt_lines == total
       and kata2 == total)
 print("konsistensi JSON == TXT == LUAU:", ok)
-print("tanpa spasi di seluruh 50.000 kata:", all(" " not in w for w in total))
+print("tanpa spasi di seluruh 100.000 kata:", all(" " not in w for w in total))
 if gagal or not ok:
     sys.exit("ERROR: verifikasi gagal, tidak ada commit yang dibuat")
-print("SELESAI: dataset 50.000 kata valid")
+commit_dan_push()
+print("SELESAI: dataset 100.000 kata valid")
